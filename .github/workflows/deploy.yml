@@ -5,6 +5,16 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
+env:
+  APP_NAME: ip.garinasset.com
+
+concurrency:
+  group: ${{ github.repository }}-production
+  cancel-in-progress: false
+
 jobs:
   deploy-beijing:
     name: Deploy to BEIJING
@@ -16,16 +26,23 @@ jobs:
       - name: Deploy to BEIJING servers
         env:
           COMMIT_SHA: ${{ github.sha }}
+          SERVER_USER: ${{ secrets.SERVER_USER }}
+          SERVER_HOST: ${{ secrets.SERVER_HOST_BEIJING }}
         run: |
+          set -euo pipefail
+          [[ "$APP_NAME" =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]*$ ]]
+          [[ "$COMMIT_SHA" =~ ^[0-9a-f]{40}$ ]]
           ssh -6 \
+            -o BatchMode=yes \
+            -o ConnectTimeout=15 \
             -o StrictHostKeyChecking=no \
-            ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST_BEIJING }} \
+            "$SERVER_USER@$SERVER_HOST" \
             "
-            cd /home/deploy/ip.garinasset.com &&
+            cd /home/deploy/$APP_NAME &&
             git fetch origin &&
-            git reset --hard ${COMMIT_SHA} &&
+            git reset --hard $COMMIT_SHA &&
             chmod +x deploy.sh &&
-            ./deploy.sh
+            APP_NAME=$APP_NAME ./deploy.sh
             "
 
   deploy-shandong:
@@ -38,14 +55,21 @@ jobs:
       - name: Deploy to SHANDONG servers
         env:
           COMMIT_SHA: ${{ github.sha }}
+          SERVER_USER: ${{ secrets.SERVER_USER }}
+          SERVER_HOST: ${{ secrets.SERVER_HOST_SHANDONG }}
         run: |
+          set -euo pipefail
+          [[ "$APP_NAME" =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]*$ ]]
+          [[ "$COMMIT_SHA" =~ ^[0-9a-f]{40}$ ]]
           ssh -6 \
+            -o BatchMode=yes \
+            -o ConnectTimeout=15 \
             -o StrictHostKeyChecking=no \
-            ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST_SHANDONG }} \
+            "$SERVER_USER@$SERVER_HOST" \
             "
-            cd /home/deploy/ip.garinasset.com &&
+            cd /home/deploy/$APP_NAME &&
             git fetch origin &&
-            git reset --hard ${COMMIT_SHA} &&
+            git reset --hard $COMMIT_SHA &&
             chmod +x deploy.sh &&
-            ./deploy.sh
+            APP_NAME=$APP_NAME ./deploy.sh
             "

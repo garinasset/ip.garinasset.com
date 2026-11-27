@@ -1,8 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  generateBuildId: async () => process.env.GIT_HASH || null,
   /* config options here */
-  allowedDevOrigins: ['172.16.1.5'],
 };
 
 export default nextConfig;
