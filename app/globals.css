@@ -19,6 +19,15 @@
   opacity: 0.6;
 }
 
+.world-map-result {
+  animation: map-reveal 0.5s ease-out both;
+}
+
+@keyframes map-reveal {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 .world-map-marker,
 .world-map-radar {
   position: absolute;
@@ -33,8 +42,15 @@
   border-radius: 50%;
   background: #1d4ed8;
   box-shadow: 0 1px 4px #1d4ed866;
-  transform: translate(-50%, -50%);
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.5);
+  transition: opacity 0.5s ease-out, transform 0.5s ease-out;
   isolation: isolate;
+}
+
+.world-map-marker.is-visible {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
 }
 
 .world-map-marker::before {
@@ -57,7 +73,14 @@
   height: 12px;
   border-radius: 50%;
   background: #3b73bd;
-  transform: translate(-50%, -50%);
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.35);
+  transition: opacity 0.5s ease-out, transform 0.5s ease-out;
+}
+
+.world-map-radar.is-active {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
 }
 
 .world-map-radar span {
@@ -97,4 +120,6 @@
 @media (prefers-reduced-motion: reduce) {
   .world-map-radar span { animation: none; }
   .world-map-marker::before { animation: none; opacity: 0; }
+  .world-map-result { animation: none; }
+  .world-map-marker, .world-map-radar { transition: none; }
 }

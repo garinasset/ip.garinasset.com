@@ -114,22 +114,32 @@ export default function WorldMap({
   }, []);
 
   const coordinates = useMemo(() => getMapCoordinates(data), [data]);
+  const locating = loading || (!error && Boolean(coordinates) && !world && !mapError);
+  const showMarker = !locating && Boolean(coordinates && world && !error);
 
   const map = useMemo(() => {
-    if (!world) return null;
-    const projection = createMapProjection(coordinates, size.width, size.height);
-    const worldWidth = projection.scale() * 2 * Math.PI;
-    const left = projection.translate()[0] - worldWidth / 2;
-    const right = left + worldWidth;
-    const first = Math.floor(-right / worldWidth);
-    const last = Math.ceil((size.width - left) / worldWidth);
-    return {
-      path: geoPath(projection)(world),
-      boundariesPath: boundaries ? geoPath(projection)(boundaries) : null,
-      worldWidth,
-      copies: Array.from({ length: last - first + 1 }, (_, index) => first + index),
+    const mapData = world;
+    if (!mapData) return null;
+    const createLayer = (position: [number, number] | null) => {
+      const projection = createMapProjection(position, size.width, size.height);
+      const worldWidth = projection.scale() * 2 * Math.PI;
+      const left = projection.translate()[0] - worldWidth / 2;
+      const right = left + worldWidth;
+      const first = Math.floor(-right / worldWidth);
+      const last = Math.ceil((size.width - left) / worldWidth);
+      return {
+        path: geoPath(projection)(mapData),
+        boundariesPath: boundaries ? geoPath(projection)(boundaries) : null,
+        worldWidth,
+        copies: Array.from({ length: last - first + 1 }, (_, index) => first + index),
+      };
     };
-  }, [world, boundaries, size, coordinates]);
+    return {
+      base: createLayer(null),
+      result: showMarker && coordinates ? createLayer(coordinates) : null,
+    };
+  }, [world, boundaries, size, coordinates, showMarker]);
+  const result = map?.result;
 
   const status = mapError
     ? "地图加载失败"
@@ -139,28 +149,38 @@ export default function WorldMap({
 
   return (
     <div ref={containerRef} className="world-map pointer-events-none fixed inset-0 -z-10" aria-label="IP 地理位置地图">
-      {map?.path && (
+      {map?.base.path && (
         <svg aria-hidden="true" className="absolute inset-0 h-full w-full" viewBox={`0 0 ${size.width} ${size.height}`}>
           <defs>
-            <path id={mapId} d={map.path} />
-            {map.boundariesPath && <path id={`${mapId}-boundaries`} d={map.boundariesPath} />}
+            <path id={mapId} d={map.base.path} />
+            {map.base.boundariesPath && <path id={`${mapId}-boundaries`} d={map.base.boundariesPath} />}
+            {result?.path && <path id={`${mapId}-result`} d={result.path} />}
+            {result?.boundariesPath && <path id={`${mapId}-result-boundaries`} d={result.boundariesPath} />}
           </defs>
-          {map.copies.map((copy) => (
-            <g key={copy} transform={`translate(${copy * map.worldWidth}, 0)`}>
+          {map.base.copies.map((copy) => (
+            <g key={copy} transform={`translate(${copy * map.base.worldWidth}, 0)`}>
               <use href={`#${mapId}`} fill="#dfe4ea" stroke="#fff" strokeWidth="0.7" />
-              {map.boundariesPath && <use href={`#${mapId}-boundaries`} fill="none" stroke="#b6c4d2" strokeWidth="0.6" />}
+              {map.base.boundariesPath && <use href={`#${mapId}-boundaries`} fill="none" stroke="#b6c4d2" strokeWidth="0.6" />}
             </g>
           ))}
+          {result?.path && (
+            <g className="world-map-result">
+              <rect width={size.width} height={size.height} fill="#f7f9fc" />
+              {result.copies.map((copy) => (
+                <g key={copy} transform={`translate(${copy * result.worldWidth}, 0)`}>
+                  <use href={`#${mapId}-result`} fill="#dfe4ea" stroke="#fff" strokeWidth="0.7" />
+                  {result.boundariesPath && <use href={`#${mapId}-result-boundaries`} fill="none" stroke="#b6c4d2" strokeWidth="0.6" />}
+                </g>
+              ))}
+            </g>
+          )}
         </svg>
       )}
-      {loading ? (
-        <div className="world-map-radar" aria-hidden="true">
-          <span /><span /><span />
-        </div>
-      ) : coordinates && world && !error ? (
-        <div className="world-map-marker" aria-hidden="true" />
-      ) : null}
-      {loading && <span role="status" className="sr-only">正在定位</span>}
+      <div className={`world-map-radar${locating ? " is-active" : ""}`} aria-hidden="true">
+        <span /><span /><span />
+      </div>
+      <div className={`world-map-marker${showMarker ? " is-visible" : ""}`} aria-hidden="true" />
+      {locating && <span role="status" className="sr-only">正在定位</span>}
       {status && <div role="status" className="world-map-status">{status}</div>}
       <div className="world-map-credit">地图数据：Natural Earth</div>
     </div>
