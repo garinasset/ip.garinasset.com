@@ -3,8 +3,13 @@ import { isValidIpAddress } from "@/lib/ip";
 const API_BASE = "https://api.garinasset.com";
 
 const CLIENT_IP_ENDPOINTS = {
-  IPv4: "https://ip64.garinasset.com/me",
-  IPv6: "https://dr.garinasset.com:8443/ip/me",
+  IPv4: [
+    "https://ip461.garinasset.com/me",
+    "https://ip462.garinasset.com/me",
+  ],
+  IPv6: [
+    "https://dr.garinasset.com:8443/ip/me",
+  ],
 };
 
 export interface IpInfo {
@@ -59,21 +64,39 @@ export async function fetchClientIpAddress(
   version: keyof typeof CLIENT_IP_ENDPOINTS,
   signal: AbortSignal,
 ) {
-  const response = await fetch(CLIENT_IP_ENDPOINTS[version], {
-    cache: "no-store",
-    signal,
+  const controller = new AbortController();
+  const abortRequests = () => controller.abort(signal.reason);
+
+  if (signal.aborted) {
+    abortRequests();
+  } else {
+    signal.addEventListener("abort", abortRequests, { once: true });
+  }
+
+  const requests = CLIENT_IP_ENDPOINTS[version].map(async (endpoint) => {
+    const response = await fetch(endpoint, {
+      cache: "no-store",
+      signal: controller.signal,
+    });
+
+    if (!response.ok) {
+      throw new Error(`${endpoint}: HTTP ${response.status}`);
+    }
+
+    const ip = (await response.text()).trim();
+    if (!isValidIpAddress(ip) || (version === "IPv6") !== ip.includes(":")) {
+      throw new Error(`${endpoint}: invalid ${version} address`);
+    }
+
+    return ip;
   });
 
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status}`);
+  try {
+    return await Promise.any(requests);
+  } finally {
+    signal.removeEventListener("abort", abortRequests);
+    controller.abort();
   }
-
-  const ip = (await response.text()).trim();
-  if (!isValidIpAddress(ip) || (version === "IPv6") !== ip.includes(":")) {
-    throw new Error(`Invalid ${version} address returned by the endpoint`);
-  }
-
-  return ip;
 }
 
 /**
