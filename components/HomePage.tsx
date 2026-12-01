@@ -6,7 +6,7 @@ import Brand from "@/components/Brand";
 import Search from "@/components/Search";
 import ContentClient from "@/components/ContentClient";
 import ContentIp from "@/components/ContentIp";
-import ApiTryout from "@/components/ApiTryout";
+import WorldMap from "@/components/WorldMap";
 import Footer from "@/components/Footer";
 
 import { fetchIpInfo, type IpInfo } from "@/lib/api";
@@ -96,9 +96,12 @@ export default function HomePageContent({ queryIp = "" }: { queryIp?: string }) 
 
         </main>
       ) : (
-        <main className="min-h-screen w-full flex flex-col items-center p-4 sm:px-16 lg:p-8 gap-6 font-[Arial,sans-serif]">
+        <main className="relative isolate min-h-screen w-full flex flex-col items-center p-4 sm:px-16 lg:p-8 gap-6 font-[Arial,sans-serif]">
+
+          <WorldMap data={currentData} loading={queryLoading} error={Boolean(!queryChanged && error)} />
 
           {/* Header section */}
+          <div className="min-h-[calc(50vh+1.5rem)] w-full">
           <header className="mx-auto flex w-full max-w-5xl flex-col items-center gap-5 lg:flex-row lg:items-center lg:gap-8">
 
             <div className="flex w-[7.5rem] shrink-0 justify-center">
@@ -111,6 +114,7 @@ export default function HomePageContent({ queryIp = "" }: { queryIp?: string }) 
             />
 
           </header>
+          </div>
 
           {/* Error section */}
           {!queryChanged && error && (
@@ -120,7 +124,7 @@ export default function HomePageContent({ queryIp = "" }: { queryIp?: string }) 
           )}
 
           {/* Content section */}
-          <div className="box-border px-4 lg:px-8 py-4 flex w-full max-w-[54rem] flex-col items-center rounded-[0.875em] bg-[#fafafa]">
+          <div className="mt-auto w-[calc(100%+2rem)] sm:w-[calc(100%+8rem)] lg:w-[calc(100%+4rem)]">
             <ContentIp
               ip={queryIp}
               data={currentData}
@@ -128,21 +132,8 @@ export default function HomePageContent({ queryIp = "" }: { queryIp?: string }) 
             />
           </div>
 
-          {/* API Tryout section */}
-          <div className="box-border px-4 lg:px-8 py-4 flex w-full max-w-[54rem] flex-col items-center rounded-[0.875em] bg-[#fafafa]">
-            <ApiTryout
-              ip={queryIp}
-              data={currentData}
-              loading={queryLoading}
-            />
-
-          </div>
-
-
-
-
           {/* Footer section */}
-          <div className="mt-auto pb-4">
+          <div className="pb-4">
             <Footer />
           </div>
 

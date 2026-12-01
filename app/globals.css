@@ -10,3 +10,91 @@
   content: "·";
   animation: loading-dots 1.05s steps(1, end) infinite;
 }
+
+.world-map {
+  background: #f7f9fc;
+}
+
+.world-map svg {
+  opacity: 0.6;
+}
+
+.world-map-marker,
+.world-map-radar {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+}
+
+.world-map-marker {
+  width: 16px;
+  height: 16px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #1d4ed8;
+  box-shadow: 0 1px 4px #1d4ed866;
+  transform: translate(-50%, -50%);
+  isolation: isolate;
+}
+
+.world-map-marker::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  border-radius: 50%;
+  background: #3b73bd;
+  animation: marker-pulse 2.4s ease-out infinite;
+}
+
+@keyframes marker-pulse {
+  from { opacity: 0.45; transform: scale(1); }
+  to { opacity: 0; transform: scale(3.5); }
+}
+
+.world-map-radar {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #3b73bd;
+  transform: translate(-50%, -50%);
+}
+
+.world-map-radar span {
+  position: absolute;
+  inset: -4px;
+  border: 1px solid #3b73bd;
+  border-radius: 50%;
+  animation: radar-pulse 2.4s ease-out infinite;
+}
+
+.world-map-radar span:nth-child(2) { animation-delay: 0.8s; }
+.world-map-radar span:nth-child(3) { animation-delay: 1.6s; }
+
+@keyframes radar-pulse {
+  from { opacity: 0.7; transform: scale(1); }
+  to { opacity: 0; transform: scale(8); }
+}
+
+.world-map-status {
+  position: absolute;
+  top: calc(50% + 24px);
+  left: 50%;
+  transform: translateX(-50%);
+  color: #475569;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.world-map-credit {
+  position: absolute;
+  right: 8px;
+  bottom: 4px;
+  color: #64748b;
+  font-size: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .world-map-radar span { animation: none; }
+  .world-map-marker::before { animation: none; opacity: 0; }
+}

@@ -1,23 +1,8 @@
 "use client";
 
 import LoadingDots from "@/components/LoadingDots";
-
-import {
-  countryCodeToFlag,
-  toDMS,
-} from "@/lib/ip";
-
-interface IpInfo {
-  ip?: string;
-  country?: string;
-  region?: string;
-  city?: string;
-  longitude?: number | null;
-  latitude?: number | null;
-  ISP?: string;
-  ASN?: number | string;
-  ASO?: string;
-}
+import type { IpInfo } from "@/lib/api";
+import { countryCodeToFlag, toDMS } from "@/lib/ip";
 
 interface ContentIpProps {
   ip: string;
@@ -25,126 +10,45 @@ interface ContentIpProps {
   loading: boolean;
 }
 
-export default function ContentIp
-  ({
-    ip,
-    data,
-    loading,
-  }: ContentIpProps) {
+export default function ContentIp({ ip, data, loading }: ContentIpProps) {
+  const country = data?.country
+    ? `${countryCodeToFlag(data.country)} ${data.country.toUpperCase()}`
+    : "None";
+  const location = [...new Set([data?.city ?? "None", data?.region ?? "None", country])].join(", ");
+  const longitude = typeof data?.longitude === "number" && Number.isFinite(data.longitude)
+    && Math.abs(data.longitude) <= 180 ? toDMS(data.longitude, "lon") : "None";
+  const latitude = typeof data?.latitude === "number" && Number.isFinite(data.latitude)
+    && Math.abs(data.latitude) <= 90 ? toDMS(data.latitude, "lat") : "None";
+
   return (
-    <div className="flex w-full max-w-[52rem] flex-col gap-3 items-start text-base">
-      <ResultItem
-        label="IP:"
-        value={data?.ip ?? ip}
-      />
-
-      <ResultItem
-        label="国家/地区:"
-        value={
-          loading
-            ? undefined
-            : data?.country
-              ? `${countryCodeToFlag(
-                data.country
-              )} ${data.country.toUpperCase()}`
-              : "None"
-        }
-      />
-
-      <ResultItem
-        label="省/州:"
-        value={
-          loading
-            ? undefined
-            : data?.region ?? "None"
-        }
-      />
-
-      <ResultItem
-        label="城市:"
-        value={
-          loading
-            ? undefined
-            : data?.city ?? "None"
-        }
-      />
-
-      <ResultItem
-        label="经度:"
-        value={
-          loading
-            ? undefined
-            : data?.longitude != null
-              ? toDMS(data.longitude, "lon")
-              : "None"
-        }
-      />
-
-      <ResultItem
-        label="纬度:"
-        value={
-          loading
-            ? undefined
-            : data?.latitude != null
-              ? toDMS(data.latitude, "lat")
-              : "None"
-        }
-      />
-
-      <ResultItem
-        label="ISP:"
-        value={
-          loading
-            ? undefined
-            : data?.ISP ?? "None"
-        }
-      />
-
-      <ResultItem
-        label="ASN:"
-        value={
-          loading
-            ? undefined
-            : data?.ASN ?? "None"
-        }
-      />
-
-      <ResultItem
-        label="ASO:"
-        value={
-          loading
-            ? undefined
-            : data?.ASO ?? "None"
-        }
-      />
-    </div>
-  );
-}
-
-
-function ResultItem({
-  label,
-  value,
-}: {
-  label: string;
-  value?: string | number;
-}) {
-  return (
-    <div className="inline-flex shrink items-start gap-2 border-b border-dashed border-[rgba(0,0,153,0.12)] box-border">
-      {/* 左边 Key */}
-      <div className="min-w-[5.5rem] font-bold text-[rgb(0,0,153)]">
-        {label}
+    <section className="w-full bg-[rgba(232,240,252,0.72)] px-4 py-6 text-left sm:px-8">
+      <div className="flex items-center justify-center gap-2">
+        <h1 className="min-w-0 break-all text-center text-2xl font-bold leading-tight text-[#000099] sm:text-3xl">
+          {data?.ip ?? ip}
+        </h1>
+        <span className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] leading-[1.25] font-bold text-white ${ip.includes(":") ? "bg-[#1d4ed8]" : "bg-[#b45309]"}`}>
+          {ip.includes(":") ? "IPv6" : "IPv4"}
+        </span>
       </div>
 
-      {/* 右边 Value */}
-      <div className="inline-block max-w-full break-all text-left leading-[1.5] text-[rgb(0,0,153)]">
-        {value === undefined ? (
-          <LoadingDots />
-        ) : (
-          value
-        )}
+      <div className="mt-4 flex items-center justify-center gap-2 text-center text-base text-slate-800">
+        <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-[#3b73bd]">
+          <path d="M12 21s7-6.1 7-12a7 7 0 1 0-14 0c0 5.9 7 12 7 12Z" fill="none" stroke="currentColor" strokeWidth="1.7" />
+          <circle cx="12" cy="9" r="2.3" fill="none" stroke="currentColor" strokeWidth="1.7" />
+        </svg>
+        <span>{loading ? <LoadingDots /> : location}</span>
       </div>
-    </div>
+      <div className="mt-1 text-center text-[13px] text-slate-600">
+        {loading ? <LoadingDots /> : `${longitude} · ${latitude}`}
+      </div>
 
+      <div className="mt-6 border-t border-[#d6dfe9] pt-5">
+        {(["ISP", "ASN", "ASO"] as const).map((label, index) => (
+          <div key={label} className={`break-words text-center text-sm leading-6 text-slate-800 sm:text-[15px] ${index === 0 ? "mb-1" : ""}`}>
+            {loading ? <LoadingDots /> : data?.[label] ?? "None"}
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
