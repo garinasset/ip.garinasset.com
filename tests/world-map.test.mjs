@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 import { geoContains, geoPath } from "d3-geo";
-import { createMapProjection, getMapCoordinates } from "../lib/map.ts";
+import { createMapProjection, getMapCoordinates, updateMapSize } from "../lib/map.ts";
 
 test("valid coordinates, including zero and the poles, project to the center", () => {
   for (const [width, height] of [[1200, 800], [375, 812], [2400, 300]]) {
@@ -46,6 +46,47 @@ test("rotated map covers the viewport even at the poles", () => {
       assert.ok(projection.scale() * Math.PI >= height - 1e-8);
     }
   }
+});
+
+test("resizing a window within the screen keeps the map scale and location centered", () => {
+  for (const screen of [{ width: 1920, height: 1080 }, { width: 390, height: 844 }]) {
+    for (const coordinates of [[116.4, 39.9], [0, 0], [180, -90]]) {
+      const full = createMapProjection(coordinates, screen.width, screen.height, screen);
+      const width = screen.width / 2;
+      const height = screen.height / 2;
+      const smaller = createMapProjection(coordinates, width, height, screen);
+      assert.equal(smaller.scale(), full.scale());
+      const [x, y] = smaller(coordinates);
+      assert.ok(Math.abs(x - width / 2) < 1e-8);
+      assert.ok(Math.abs(y - height / 2) < 1e-8);
+      const [fullX, fullY] = full([0, 0]);
+      const [smallX, smallY] = smaller([0, 0]);
+      assert.ok(Math.abs(fullX - screen.width / 2 - (smallX - width / 2)) < 1e-8);
+      assert.ok(Math.abs(fullY - screen.height / 2 - (smallY - height / 2)) < 1e-8);
+    }
+  }
+});
+
+test("a viewport larger than the reported screen does not change the map scale", () => {
+  const screen = { width: 1280, height: 720 };
+  const full = createMapProjection([0, 0], screen.width, screen.height, screen);
+  const larger = createMapProjection([0, 0], 2400, 1600, screen);
+  assert.equal(larger.scale(), full.scale());
+  assert.deepEqual(larger([0, 0]), [1200, 800]);
+});
+
+test("touch viewport height changes keep the anchor until the screen orientation changes", () => {
+  const previous = { width: 390, height: 960, screenWidth: 390, screenHeight: 960, anchorHeight: 760, touch: true };
+  const withToolbarHidden = { width: 390, height: 960, screenWidth: 390, screenHeight: 960, touch: true };
+  assert.equal(updateMapSize(previous, withToolbarHidden, 844).anchorHeight, 760);
+  const rotated = { width: 760, height: 390, screenWidth: 960, screenHeight: 390, touch: true };
+  assert.equal(updateMapSize(previous, rotated, 390).anchorHeight, 390);
+});
+
+test("desktop resizing updates the anchor to the new window center", () => {
+  const previous = { width: 1200, height: 800, screenWidth: 1920, screenHeight: 1080, anchorHeight: 800, touch: false };
+  const resized = { width: 1200, height: 600, screenWidth: 1920, screenHeight: 1080, touch: false };
+  assert.equal(updateMapSize(previous, resized, 600).anchorHeight, 600);
 });
 
 test("local Natural Earth fallback contains Beijing in China", async () => {

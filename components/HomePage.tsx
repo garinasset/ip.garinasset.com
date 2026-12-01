@@ -102,7 +102,7 @@ export default function HomePageContent({ queryIp = "" }: { queryIp?: string }) 
 
           {/* Header section */}
           <div className="min-h-[calc(50vh+1.5rem)] w-full">
-          <header className="mx-auto flex w-full max-w-5xl flex-col items-center gap-5 lg:flex-row lg:items-center lg:gap-8">
+          <header className="query-header mx-auto flex w-full max-w-5xl flex-col items-center gap-5 lg:flex-row lg:items-center lg:gap-8">
 
             <div className="flex w-[7.5rem] shrink-0 justify-center">
               <Brand mode="query" />
@@ -133,7 +133,7 @@ export default function HomePageContent({ queryIp = "" }: { queryIp?: string }) 
           </div>
 
           {/* Footer section */}
-          <div className="pb-4">
+          <div className="query-footer">
             <Footer />
           </div>
 

@@ -2,6 +2,25 @@ import { geoEquirectangular } from "d3-geo";
 
 type Coordinates = [longitude: number, latitude: number];
 
+export type MapSize = {
+  width: number;
+  height: number;
+  screenWidth: number;
+  screenHeight: number;
+  anchorHeight: number;
+  touch: boolean;
+};
+
+export function updateMapSize(previous: MapSize, next: Omit<MapSize, "anchorHeight">, visibleHeight: number): MapSize {
+  const screenChanged = previous.width !== next.width || previous.screenWidth !== next.screenWidth
+    || previous.screenHeight !== next.screenHeight || previous.touch !== next.touch;
+  const anchorHeight = next.touch ? (screenChanged ? visibleHeight : previous.anchorHeight) : next.height;
+  if (!screenChanged && previous.height === next.height && previous.anchorHeight === anchorHeight) {
+    return previous;
+  }
+  return { ...next, anchorHeight };
+}
+
 export function getMapCoordinates(data: {
   longitude?: number | null;
   latitude?: number | null;
@@ -15,9 +34,14 @@ export function getMapCoordinates(data: {
   return [longitude, latitude];
 }
 
-export function createMapProjection(coordinates: Coordinates | null, width: number, height: number) {
+export function createMapProjection(
+  coordinates: Coordinates | null,
+  width: number,
+  height: number,
+  screen: { width: number; height: number } = { width, height },
+) {
   const [longitude, latitude] = coordinates ?? [0, 0];
-  const scale = Math.max(width / (2 * Math.PI), height / Math.PI);
+  const scale = Math.max(screen.width / (2 * Math.PI), screen.height / Math.PI);
   return geoEquirectangular()
     .rotate([-longitude, -latitude])
     .scale(scale)

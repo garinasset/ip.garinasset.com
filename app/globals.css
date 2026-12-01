@@ -11,8 +11,41 @@
   animation: loading-dots 1.05s steps(1, end) infinite;
 }
 
+.query-header {
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+.query-ip-info {
+  padding-left: max(1rem, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  padding-right: max(1rem, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+}
+
+@media (min-width: 40rem) {
+  .query-ip-info {
+    padding-left: max(2rem, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+    padding-right: max(2rem, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  }
+}
+
+.query-footer {
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+}
+
 .world-map {
   background: #f7f9fc;
+  bottom: auto;
+  height: 100vh;
+  height: 100lvh;
+}
+
+@media (pointer: coarse) {
+  .world-map {
+    height: var(--world-map-screen-height, 100vh);
+  }
 }
 
 .world-map svg {
@@ -107,14 +140,6 @@
   color: #475569;
   font-size: 13px;
   white-space: nowrap;
-}
-
-.world-map-credit {
-  position: absolute;
-  right: 8px;
-  bottom: 4px;
-  color: #64748b;
-  font-size: 10px;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -21,9 +21,9 @@ export default function ContentIp({ ip, data, loading }: ContentIpProps) {
     && Math.abs(data.latitude) <= 90 ? toDMS(data.latitude, "lat") : "None";
 
   return (
-    <section className="w-full bg-[rgba(232,240,252,0.72)] px-4 py-6 text-left sm:px-8">
-      <div className="flex items-center justify-center gap-2">
-        <h1 className="min-w-0 break-all text-center text-2xl font-bold leading-tight text-[#000099] sm:text-3xl">
+    <section className="query-ip-info w-full bg-[rgba(232,240,252,0.72)] py-6 text-left">
+      <div className="flex items-center justify-center gap-2 px-4">
+        <h1 className="min-w-0 break-all text-center text-sm font-bold leading-tight text-[#000099] sm:text-2xl">
           {data?.ip ?? ip}
         </h1>
         <span className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] leading-[1.25] font-bold text-white ${ip.includes(":") ? "bg-[#1d4ed8]" : "bg-[#b45309]"}`}>

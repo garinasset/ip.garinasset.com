@@ -5,7 +5,7 @@ import type { FeatureCollection, Geometry } from "geojson";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 import type { IpInfo } from "@/lib/api";
-import { createMapProjection, getMapCoordinates } from "@/lib/map";
+import { createMapProjection, getMapCoordinates, updateMapSize } from "@/lib/map";
 
 const MAP_CDN = "https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@v5.1.2/geojson/ne_110m_admin_0_countries.geojson";
 const LOCAL_MAP = "/world-countries-110m.geojson";
@@ -50,7 +50,9 @@ export default function WorldMap({
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapId = useId();
-  const [size, setSize] = useState({ width: 1200, height: 800 });
+  const [size, setSize] = useState({
+    width: 1200, height: 800, screenWidth: 1200, screenHeight: 800, anchorHeight: 800, touch: false,
+  });
   const [world, setWorld] = useState<FeatureCollection<Geometry> | null>(null);
   const [boundaries, setBoundaries] = useState<FeatureCollection<Geometry> | null>(null);
   const [mapError, setMapError] = useState(false);
@@ -59,13 +61,30 @@ export default function WorldMap({
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
+    const updateSize = (width: number, height: number) => {
+      if (width <= 0 || height <= 0) return;
+      const screenWidth = window.screen.width;
+      const screenHeight = window.screen.height;
+      const touch = window.matchMedia("(pointer: coarse)").matches;
+      const visibleHeight = window.innerHeight;
+      container.style.setProperty("--world-map-screen-height", `${screenHeight}px`);
+      setSize((previous) => updateMapSize(previous, { width, height, screenWidth, screenHeight, touch }, visibleHeight));
+    };
     const observer = new ResizeObserver(([entry]) => {
-      if (entry.contentRect.width > 0 && entry.contentRect.height > 0) {
-        setSize({ width: entry.contentRect.width, height: entry.contentRect.height });
-      }
+      updateSize(entry.contentRect.width, entry.contentRect.height);
     });
+    const updateScreenSize = () => {
+      const bounds = container.getBoundingClientRect();
+      updateSize(bounds.width, bounds.height);
+    };
     observer.observe(container);
-    return () => observer.disconnect();
+    window.addEventListener("resize", updateScreenSize);
+    window.screen.orientation?.addEventListener("change", updateScreenSize);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", updateScreenSize);
+      window.screen.orientation?.removeEventListener("change", updateScreenSize);
+    };
   }, []);
 
   useEffect(() => {
@@ -121,7 +140,10 @@ export default function WorldMap({
     const mapData = world;
     if (!mapData) return null;
     const createLayer = (position: [number, number] | null) => {
-      const projection = createMapProjection(position, size.width, size.height);
+      const projection = createMapProjection(position, size.width, size.anchorHeight, {
+        width: size.screenWidth,
+        height: size.screenHeight,
+      });
       const worldWidth = projection.scale() * 2 * Math.PI;
       const left = projection.translate()[0] - worldWidth / 2;
       const right = left + worldWidth;
@@ -150,7 +172,7 @@ export default function WorldMap({
   return (
     <div ref={containerRef} className="world-map pointer-events-none fixed inset-0 -z-10" aria-label="IP 地理位置地图">
       {map?.base.path && (
-        <svg aria-hidden="true" className="absolute inset-0 h-full w-full" viewBox={`0 0 ${size.width} ${size.height}`}>
+        <svg aria-hidden="true" className="absolute left-0 top-0" width={size.width} height={size.height} viewBox={`0 0 ${size.width} ${size.height}`}>
           <defs>
             <path id={mapId} d={map.base.path} />
             {map.base.boundariesPath && <path id={`${mapId}-boundaries`} d={map.base.boundariesPath} />}
@@ -176,13 +198,12 @@ export default function WorldMap({
           )}
         </svg>
       )}
-      <div className={`world-map-radar${locating ? " is-active" : ""}`} aria-hidden="true">
+      <div className={`world-map-radar${locating ? " is-active" : ""}`} style={{ top: size.anchorHeight / 2 }} aria-hidden="true">
         <span /><span /><span />
       </div>
-      <div className={`world-map-marker${showMarker ? " is-visible" : ""}`} aria-hidden="true" />
+      <div className={`world-map-marker${showMarker ? " is-visible" : ""}`} style={{ top: size.anchorHeight / 2 }} aria-hidden="true" />
       {locating && <span role="status" className="sr-only">正在定位</span>}
-      {status && <div role="status" className="world-map-status">{status}</div>}
-      <div className="world-map-credit">地图数据：Natural Earth</div>
+      {status && <div role="status" className="world-map-status" style={{ top: size.anchorHeight / 2 + 24 }}>{status}</div>}
     </div>
   );
 }
