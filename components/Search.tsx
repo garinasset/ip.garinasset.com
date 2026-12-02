@@ -96,6 +96,7 @@ export default function Search({ mode, initialIp = "" }: SearchProps) {
 
           <input
             ref={inputRef}
+            type="text"
             value={value}
             onChange={(e) => {
               setValue(e.target.value);
@@ -103,12 +104,13 @@ export default function Search({ mode, initialIp = "" }: SearchProps) {
               setPlaceholder("输入 IP 地址");
             }}
             onFocus={() => query && inputRef.current?.select()}
-            title="搜索"
+            title="搜索 IP 地址"
             placeholder={placeholder}
             maxLength={2048}
-            spellCheck={false}
             autoComplete="off"
-            autoCapitalize="off"
+            autoCorrect="off"
+            autoCapitalize="none"
+            spellCheck={false}
             inputMode="text"
             enterKeyHint="search"
             className={[

@@ -11,6 +11,15 @@
   animation: loading-dots 1.05s steps(1, end) infinite;
 }
 
+@keyframes location-icon-loading {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 1; }
+}
+
+.location-icon-loading {
+  animation: location-icon-loading 1.2s ease-in-out infinite;
+}
+
 .query-header {
   padding-top: env(safe-area-inset-top, 0px);
   padding-left: env(safe-area-inset-left, 0px);
@@ -143,6 +152,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .location-icon-loading { animation: none; }
   .world-map-radar span { animation: none; }
   .world-map-marker::before { animation: none; opacity: 0; }
   .world-map-result { animation: none; }

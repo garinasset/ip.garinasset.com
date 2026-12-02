@@ -31,12 +31,12 @@ export default function ContentIp({ ip, data, loading }: ContentIpProps) {
         </span>
       </div>
 
-      <div className="mt-4 flex items-center justify-center gap-2 text-center text-base text-slate-800">
-        <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-[#3b73bd]">
+      <div className="mt-4 flex min-h-6 items-center justify-center gap-2 text-center text-base text-slate-800">
+        <svg aria-hidden="true" viewBox="0 0 24 24" className={`h-5 w-5 shrink-0 text-[#3b73bd]${loading ? " location-icon-loading" : ""}`}>
           <path d="M12 21s7-6.1 7-12a7 7 0 1 0-14 0c0 5.9 7 12 7 12Z" fill="none" stroke="currentColor" strokeWidth="1.7" />
           <circle cx="12" cy="9" r="2.3" fill="none" stroke="currentColor" strokeWidth="1.7" />
         </svg>
-        <span>{loading ? <LoadingDots /> : location}</span>
+        {loading ? <span role="status" className="sr-only">正在加载位置</span> : <span>{location}</span>}
       </div>
       <div className="mt-1 text-center text-[13px] text-slate-600">
         {loading ? <LoadingDots /> : `${longitude} · ${latitude}`}
