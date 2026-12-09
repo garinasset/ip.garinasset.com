@@ -207,7 +207,7 @@ export default function WorldMap({
         <span className="world-map-marker-pulse" />
         <svg viewBox="0 0 16 16" className="world-map-marker-icon">
           <circle cx="8" cy="8" r="5" />
-          <path d="M8 0v4 M8 12v4 M0 8h4 M12 8h4" />
+          <path d="M8 -1v5 M8 12v5 M-1 8h5 M12 8h5" />
           <circle cx="8" cy="8" r="1" />
         </svg>
       </div>

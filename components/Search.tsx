@@ -77,7 +77,8 @@ export default function Search({ mode, initialIp = "" }: SearchProps) {
         <div
           className={[
             "relative flex min-h-[3.125em] w-full items-center",
-            "rounded-[1.625em] border bg-white",
+            "rounded-[1.625em] border",
+            query ? "query-search-box" : "bg-white",
             "shadow-[0_0.1875em_0.625em_0_rgba(31,31,31,.08)]",
             error
               ? "border-[#d93025] shadow-[0_0_0.25em_rgba(217,48,37,.6)]"
@@ -126,7 +127,11 @@ export default function Search({ mode, initialIp = "" }: SearchProps) {
       <div className="flex h-auto justify-center">
         <button
           type="submit"
-          className="h-[3.125em] w-24 shrink-0 rounded-xl border border-[#f8f9fa] bg-[#f8f9fa] px-4 text-sm font-medium text-[#3c4043] shadow-[0_0.1875em_0.625em_0_rgba(31,31,31,.08)] hover:border-[#dadce0] hover:text-[#202124] focus:border-[#4285f4] focus:outline-none"
+          className={[
+            "h-[3.125em] w-24 shrink-0 rounded-xl border border-[#f8f9fa] px-4 text-sm font-medium text-[#3c4043]",
+            query ? "query-search-button" : "bg-[#f8f9fa]",
+            "shadow-[0_0.1875em_0.625em_0_rgba(31,31,31,.08)] hover:border-[#dadce0] hover:text-[#202124] focus:border-[#4285f4] focus:outline-none",
+          ].join(" ")}
         >
           查询
         </button>
