@@ -78,36 +78,70 @@
 }
 
 .world-map-marker {
-  width: 16px;
-  height: 16px;
-  border: 2px solid #fff;
-  border-radius: 50%;
-  background: #1d4ed8;
-  box-shadow: 0 1px 4px #1d4ed866;
+  width: 40px;
+  height: 40px;
   opacity: 0;
-  transform: translate(-50%, -50%) scale(0.5);
-  transition: opacity 0.5s ease-out, transform 0.5s ease-out;
-  isolation: isolate;
+  transform: translate(-50%, -50%) scale(0.8);
 }
 
 .world-map-marker.is-visible {
   opacity: 1;
-  transform: translate(-50%, -50%) scale(1);
+  animation: marker-reticle-in 350ms ease-out both;
 }
 
-.world-map-marker::before {
-  content: "";
+.world-map .world-map-marker-icon {
   position: absolute;
-  inset: -2px;
-  z-index: -1;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  display: block;
+  width: 16px;
+  height: 16px;
+  transform: translate(-50%, -50%);
+  opacity: 0.3;
+}
+
+.world-map-marker-icon circle:first-child {
+  fill: #f7f9fc;
+  fill-opacity: 0.85;
+  stroke: #1d4ed8;
+  stroke-width: 1;
+}
+
+.world-map-marker-icon path {
+  fill: none;
+  stroke: #1d4ed8;
+  stroke-linecap: round;
+  stroke-width: 0.8;
+}
+
+.world-map-marker-icon circle:last-child {
+  fill: #1d4ed8;
+}
+
+.world-map-marker-pulse {
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgb(59 115 189 / 55%);
   border-radius: 50%;
-  background: #3b73bd;
+  opacity: 0;
+}
+
+.world-map-marker.is-visible .world-map-marker-pulse {
   animation: marker-pulse 2.4s ease-out infinite;
 }
 
+.world-map-marker.is-visible .world-map-marker-pulse:nth-child(2) { animation-delay: 0.8s; }
+.world-map-marker.is-visible .world-map-marker-pulse:nth-child(3) { animation-delay: 1.6s; }
+
+@keyframes marker-reticle-in {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(0.7); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
 @keyframes marker-pulse {
-  from { opacity: 0.45; transform: scale(1); }
-  to { opacity: 0; transform: scale(3.5); }
+  0% { opacity: 0.8; transform: scale(0.55); }
+  100% { opacity: 0; transform: scale(1.7); }
 }
 
 .world-map-radar {
@@ -154,7 +188,8 @@
 @media (prefers-reduced-motion: reduce) {
   .location-icon-loading { animation: none; }
   .world-map-radar span { animation: none; }
-  .world-map-marker::before { animation: none; opacity: 0; }
+  .world-map-marker.is-visible { animation: none; transform: translate(-50%, -50%); }
+  .world-map-marker-pulse { animation: none !important; }
   .world-map-result { animation: none; }
-  .world-map-marker, .world-map-radar { transition: none; }
+  .world-map-radar { transition: none; }
 }

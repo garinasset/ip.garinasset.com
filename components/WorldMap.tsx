@@ -201,7 +201,16 @@ export default function WorldMap({
       <div className={`world-map-radar${locating ? " is-active" : ""}`} style={{ top: size.anchorHeight / 2 }} aria-hidden="true">
         <span /><span /><span />
       </div>
-      <div className={`world-map-marker${showMarker ? " is-visible" : ""}`} style={{ top: size.anchorHeight / 2 }} aria-hidden="true" />
+      <div className={`world-map-marker${showMarker ? " is-visible" : ""}`} style={{ top: size.anchorHeight / 2 }} aria-hidden="true">
+        <span className="world-map-marker-pulse" />
+        <span className="world-map-marker-pulse" />
+        <span className="world-map-marker-pulse" />
+        <svg viewBox="0 0 16 16" className="world-map-marker-icon">
+          <circle cx="8" cy="8" r="5" />
+          <path d="M8 0v4 M8 12v4 M0 8h4 M12 8h4" />
+          <circle cx="8" cy="8" r="1" />
+        </svg>
+      </div>
       {locating && <span role="status" className="sr-only">正在定位</span>}
       {status && <div role="status" className="world-map-status" style={{ top: size.anchorHeight / 2 + 24 }}>{status}</div>}
     </div>
