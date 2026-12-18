@@ -13,8 +13,10 @@ interface ContentIpProps {
 export default function ContentIp({ ip, data, loading }: ContentIpProps) {
   const country = data?.country
     ? `${countryCodeToFlag(data.country)} ${data.country.toUpperCase()}`
-    : "None";
-  const location = [...new Set([data?.city ?? "None", data?.region ?? "None", country])].join(", ");
+    : undefined;
+  const locationParts = [data?.city, data?.region, country]
+    .filter((value): value is string => Boolean(value?.trim()));
+  const location = [...new Set(locationParts)].join(", ") || "None";
   const longitude = typeof data?.longitude === "number" && Number.isFinite(data.longitude)
     && Math.abs(data.longitude) <= 180 ? toDMS(data.longitude, "lon") : "None";
   const latitude = typeof data?.latitude === "number" && Number.isFinite(data.latitude)
