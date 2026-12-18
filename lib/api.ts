@@ -8,7 +8,7 @@ const CLIENT_IP_ENDPOINTS = {
     "https://ip462.garinasset.com/me",
   ],
   IPv6: [
-    "https://dr.garinasset.com:8443/ip/me",
+    "https://ip641.garinasset.com/me",
   ],
 };
 
