@@ -9,6 +9,7 @@ const CLIENT_IP_ENDPOINTS = {
   ],
   IPv6: [
     "https://ip641.garinasset.com/me",
+    "https://api64.garinasset.com/ip64/me",
   ],
 };
 
