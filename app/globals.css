@@ -39,6 +39,23 @@
 .query-ip-info {
   padding-left: max(1rem, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
   padding-right: max(1rem, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  background: rgb(238 244 252 / 95%);
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .query-ip-info {
+    background: rgb(255 255 255 / 50%);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .query-ip-info {
+    background: #eef4fc;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
 @media (min-width: 40rem) {
