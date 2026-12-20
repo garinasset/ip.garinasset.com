@@ -22,6 +22,8 @@
 
 采用 **GitHub Actions + SSH** 实现自动部署，服务器集群保持相同的应用环境，由 PM2 管理 Node.js 进程，Nginx 提供 Web 入口，Cloudflare Load Balancing 负责多节点流量调度。
 
+工作流中的 `APP_NAME` 同时用于 GitHub 仓库名、服务器部署目录和 PM2 应用名；修改时需确保仓库及 PM2 配置与之对应。
+
 ## 🔗 应用
 
 [https://ip.garinasset.com](https://ip.garinasset.com)
