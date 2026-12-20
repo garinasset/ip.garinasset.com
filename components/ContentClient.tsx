@@ -1,4 +1,5 @@
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import LoadingDots from "@/components/LoadingDots";
@@ -166,12 +167,12 @@ export default function ContentClient() {
                 </span>
                 <Value>
                   {address && address !== "None" ? (
-                    <a
+                    <Link
                       href={`/${address}`}
                       className="underline decoration-dashed decoration-[rgba(0,0,153,0.45)] underline-offset-[0.25em] hover:decoration-solid"
                     >
                       {address}
-                    </a>
+                    </Link>
                   ) : (
                     address ?? <LoadingDots />
                   )}

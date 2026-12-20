@@ -1,43 +1,11 @@
 "use client";
 
 import { geoPath } from "d3-geo";
-import type { FeatureCollection, Geometry } from "geojson";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 
+import { useWorldMap } from "@/components/WorldMapProvider";
 import type { IpInfo } from "@/lib/api";
 import { createMapProjection, getMapCoordinates, updateMapSize } from "@/lib/map";
-
-const MAP_CDN = "https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@v5.1.2/geojson/ne_110m_admin_0_countries.geojson";
-const LOCAL_MAP = "/world-countries-110m.geojson";
-const BOUNDARIES_CDN = "https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@v5.1.2/geojson/ne_50m_admin_1_states_provinces_lines.geojson";
-const LOCAL_BOUNDARIES = "/world-admin1-lines-50m.geojson";
-
-function isMapData(value: unknown, geometryTypes: readonly string[]): value is FeatureCollection<Geometry> {
-  if (!value || typeof value !== "object" || !("type" in value) || value.type !== "FeatureCollection"
-    || !("features" in value) || !Array.isArray(value.features)) {
-    return false;
-  }
-  return value.features.length > 0 && value.features.every((feature: unknown) =>
-    typeof feature === "object" && feature !== null && "type" in feature
-    && feature.type === "Feature" && "geometry" in feature
-    && typeof feature.geometry === "object" && feature.geometry !== null
-    && "type" in feature.geometry && "coordinates" in feature.geometry
-    && typeof feature.geometry.type === "string" && geometryTypes.includes(feature.geometry.type)
-    && Array.isArray(feature.geometry.coordinates),
-  );
-}
-
-async function fetchMap(url: string, signal: AbortSignal, geometryTypes: readonly string[]) {
-  const response = await fetch(url, {
-    signal,
-    credentials: "omit",
-    referrerPolicy: "no-referrer",
-  });
-  if (!response.ok) throw new Error(`地图请求失败: HTTP ${response.status}`);
-  const data: unknown = await response.json();
-  if (!isMapData(data, geometryTypes)) throw new Error("地图数据格式无效");
-  return data;
-}
 
 export default function WorldMap({
   data,
@@ -53,12 +21,15 @@ export default function WorldMap({
   const [size, setSize] = useState({
     width: 1200, height: 800, screenWidth: 1200, screenHeight: 800, anchorHeight: 800, touch: false,
   });
-  const [world, setWorld] = useState<FeatureCollection<Geometry> | null>(null);
-  const [boundaries, setBoundaries] = useState<FeatureCollection<Geometry> | null>(null);
-  const [mapError, setMapError] = useState(false);
-  const [boundariesError, setBoundariesError] = useState(false);
+  const [measured, setMeasured] = useState(false);
+  const { world, boundaries, mapError, boundariesError, retryFailed } = useWorldMap();
+  const retryOnMount = useRef(retryFailed);
 
   useEffect(() => {
+    retryOnMount.current();
+  }, []);
+
+  useLayoutEffect(() => {
     const container = containerRef.current;
     if (!container) return;
     const updateSize = (width: number, height: number) => {
@@ -69,14 +40,17 @@ export default function WorldMap({
       const visibleHeight = window.innerHeight;
       container.style.setProperty("--world-map-screen-height", `${screenHeight}px`);
       setSize((previous) => updateMapSize(previous, { width, height, screenWidth, screenHeight, touch }, visibleHeight));
+      setMeasured(true);
     };
     const observer = new ResizeObserver(([entry]) => {
       updateSize(entry.contentRect.width, entry.contentRect.height);
     });
     const updateScreenSize = () => {
+      container.style.setProperty("--world-map-screen-height", `${window.screen.height}px`);
       const bounds = container.getBoundingClientRect();
       updateSize(bounds.width, bounds.height);
     };
+    updateScreenSize();
     observer.observe(container);
     window.addEventListener("resize", updateScreenSize);
     window.screen.orientation?.addEventListener("change", updateScreenSize);
@@ -87,58 +61,13 @@ export default function WorldMap({
     };
   }, []);
 
-  useEffect(() => {
-    let active = true;
-    const controllers: AbortController[] = [];
-    const timers: number[] = [];
-
-    async function loadLayer(cdn: string, local: string, geometryTypes: readonly string[]) {
-      const cdnController = new AbortController();
-      const localController = new AbortController();
-      controllers.push(cdnController, localController);
-      const timer = window.setTimeout(() => cdnController.abort(), 8000);
-      timers.push(timer);
-      try {
-        return await fetchMap(cdn, cdnController.signal, geometryTypes);
-      } catch (cdnError) {
-        if (!active) throw cdnError;
-        console.warn("CDN 地图加载失败，尝试本地地图。", cdnError);
-        return await fetchMap(local, localController.signal, geometryTypes);
-      } finally {
-        window.clearTimeout(timer);
-      }
-    }
-
-    void loadLayer(MAP_CDN, LOCAL_MAP, ["Polygon", "MultiPolygon"]).then(
-      (map) => { if (active) setWorld(map); },
-      (error) => {
-        if (!active) return;
-        console.error("地图加载失败。", error);
-        setMapError(true);
-      },
-    );
-    void loadLayer(BOUNDARIES_CDN, LOCAL_BOUNDARIES, ["LineString", "MultiLineString"]).then(
-      (map) => { if (active) setBoundaries(map); },
-      (error) => {
-        if (!active) return;
-        console.error("行政区边界加载失败。", error);
-        setBoundariesError(true);
-      },
-    );
-    return () => {
-      active = false;
-      timers.forEach((timer) => window.clearTimeout(timer));
-      controllers.forEach((controller) => controller.abort());
-    };
-  }, []);
-
   const coordinates = useMemo(() => getMapCoordinates(data), [data]);
   const locating = loading || (!error && Boolean(coordinates) && !world && !mapError);
   const showMarker = !locating && Boolean(coordinates && world && !error);
 
   const map = useMemo(() => {
     const mapData = world;
-    if (!mapData) return null;
+    if (!mapData || !measured) return null;
     const createLayer = (position: [number, number] | null) => {
       const projection = createMapProjection(position, size.width, size.anchorHeight, {
         width: size.screenWidth,
@@ -160,7 +89,7 @@ export default function WorldMap({
       base: createLayer(null),
       result: showMarker && coordinates ? createLayer(coordinates) : null,
     };
-  }, [world, boundaries, size, coordinates, showMarker]);
+  }, [world, boundaries, size, coordinates, showMarker, measured]);
   const result = map?.result;
 
   const status = mapError
@@ -198,10 +127,10 @@ export default function WorldMap({
           )}
         </svg>
       )}
-      <div className={`world-map-radar${locating ? " is-active" : ""}`} style={{ top: size.anchorHeight / 2 }} aria-hidden="true">
+      <div className={`world-map-radar${locating ? " is-active" : ""}`} style={measured ? { top: size.anchorHeight / 2 } : undefined} aria-hidden="true">
         <span /><span /><span />
       </div>
-      <div className={`world-map-marker${showMarker ? " is-visible" : ""}`} style={{ top: size.anchorHeight / 2 }} aria-hidden="true">
+      <div className={`world-map-marker${showMarker ? " is-visible" : ""}`} style={measured ? { top: size.anchorHeight / 2 } : undefined} aria-hidden="true">
         <span className="world-map-marker-pulse" />
         <span className="world-map-marker-pulse" />
         <span className="world-map-marker-pulse" />
@@ -212,7 +141,7 @@ export default function WorldMap({
         </svg>
       </div>
       {locating && <span role="status" className="sr-only">正在定位</span>}
-      {status && <div role="status" className="world-map-status" style={{ top: size.anchorHeight / 2 + 24 }}>{status}</div>}
+      {status && <div role="status" className="world-map-status" style={measured ? { top: size.anchorHeight / 2 + 24 } : undefined}>{status}</div>}
     </div>
   );
 }

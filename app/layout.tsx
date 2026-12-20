@@ -1,6 +1,8 @@
 import "./globals.css";
 import type { Metadata } from "next";
 
+import { WorldMapProvider } from "@/components/WorldMapProvider";
+
 export const metadata: Metadata = {
   title: "IP 地理 - 嘉林数据",
   description:
@@ -17,7 +19,7 @@ export default function RootLayout({
       <head>
         <meta name="apple-mobile-web-app-title" content="IP 地理" />
       </head>
-      <body>{children}</body>
+      <body><WorldMapProvider>{children}</WorldMapProvider></body>
     </html>
   );
 }
