@@ -46,7 +46,8 @@ if [ "$(cat .next/BUILD_ID)" != "$GIT_HASH" ]; then
   exit 1
 fi
 
-echo "==> Reload PM2"
-pm2 reload "$APP_NAME"
+echo "==> Start or reload PM2"
+pm2 startOrReload ecosystem.config.js --only "$APP_NAME" --update-env
+pm2 save
 
 echo "==> Deployment completed"

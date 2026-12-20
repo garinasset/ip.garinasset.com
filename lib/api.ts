@@ -1,17 +1,7 @@
+import { clientIpEndpoints } from "@/config/clientIpEndpoints";
 import { isValidIpAddress } from "@/lib/ip";
 
 const API_BASE = "https://api.garinasset.com";
-
-const CLIENT_IP_ENDPOINTS = {
-  IPv4: [
-    "https://ip461.garinasset.com/me",
-    "https://ip462.garinasset.com/me",
-  ],
-  IPv6: [
-    "https://ip641.garinasset.com/me",
-    "https://api64.garinasset.com/ip64/me",
-  ],
-};
 
 export interface IpInfo {
   ip?: string;
@@ -62,7 +52,7 @@ export function fetchClientIp() {
 }
 
 export async function fetchClientIpAddress(
-  version: keyof typeof CLIENT_IP_ENDPOINTS,
+  version: keyof typeof clientIpEndpoints,
   signal: AbortSignal,
 ) {
   const controller = new AbortController();
@@ -74,7 +64,8 @@ export async function fetchClientIpAddress(
     signal.addEventListener("abort", abortRequests, { once: true });
   }
 
-  const requests = CLIENT_IP_ENDPOINTS[version].map(async (endpoint) => {
+  const requests = clientIpEndpoints[version].map(async ({ path, url }) => {
+    const endpoint = process.env.NODE_ENV === "development" ? path : url;
     const response = await fetch(endpoint, {
       cache: "no-store",
       signal: controller.signal,

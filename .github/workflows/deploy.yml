@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - main
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
 
 permissions:
   contents: read
@@ -13,21 +16,85 @@ env:
 
 concurrency:
   group: ${{ github.repository }}-production
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
-  deploy-beijing:
-    name: Deploy to BEIJING
+  # deploy-beijing:
+  #   name: Deploy to BEIJING
+  #   runs-on: self-hosted
+  #   environment:
+  #     name: 北京蓟门服务器集群
+
+  #   steps:
+  #     - name: Deploy to BEIJING servers
+  #       env:
+  #         COMMIT_SHA: ${{ github.sha }}
+  #         SERVER_USER: ${{ secrets.SERVER_USER }}
+  #         SERVER_HOST: ${{ secrets.SERVER_HOST_BEIJING }}
+  #       run: |
+  #         set -euo pipefail
+  #         [[ "$APP_NAME" =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]*$ ]]
+  #         [[ "$COMMIT_SHA" =~ ^[0-9a-f]{40}$ ]]
+  #         ssh -6 \
+  #           -o BatchMode=yes \
+  #           -o ConnectTimeout=15 \
+  #           -o StrictHostKeyChecking=no \
+  #           "$SERVER_USER@$SERVER_HOST" \
+  #           "
+  #           if [ ! -d /home/deploy/$APP_NAME/.git ]; then
+  #             git clone https://github.com/garinasset/api.garinasset.com.git /home/deploy/$APP_NAME || exit 1
+  #           fi &&
+  #           cd /home/deploy/$APP_NAME &&
+  #           git fetch origin &&
+  #           git reset --hard $COMMIT_SHA &&
+  #           chmod +x deploy.sh &&
+  #           APP_NAME=$APP_NAME ./deploy.sh
+  #           "
+
+  # deploy-shandong:
+  #   name: Deploy to SHANDONG
+  #   runs-on: self-hosted
+  #   environment:
+  #     name: 山东齐鲁服务器集群
+
+  #   steps:
+  #     - name: Deploy to SHANDONG servers
+  #       env:
+  #         COMMIT_SHA: ${{ github.sha }}
+  #         SERVER_USER: ${{ secrets.SERVER_USER }}
+  #         SERVER_HOST: ${{ secrets.SERVER_HOST_SHANDONG }}
+  #       run: |
+  #         set -euo pipefail
+  #         [[ "$APP_NAME" =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]*$ ]]
+  #         [[ "$COMMIT_SHA" =~ ^[0-9a-f]{40}$ ]]
+  #         ssh -6 \
+  #           -o BatchMode=yes \
+  #           -o ConnectTimeout=15 \
+  #           -o StrictHostKeyChecking=no \
+  #           "$SERVER_USER@$SERVER_HOST" \
+  #           "
+  #           if [ ! -d /home/deploy/$APP_NAME/.git ]; then
+  #             git clone https://github.com/garinasset/api.garinasset.com.git /home/deploy/$APP_NAME || exit 1
+  #           fi &&
+  #           cd /home/deploy/$APP_NAME &&
+  #           git fetch origin &&
+  #           git reset --hard $COMMIT_SHA &&
+  #           chmod +x deploy.sh &&
+  #           APP_NAME=$APP_NAME ./deploy.sh
+  #           "
+
+  deploy-dallas:
+    name: Deploy to DALLAS
     runs-on: self-hosted
     environment:
-      name: 北京蓟门服务器集群
+      name: 美国达拉斯服务器集群
 
     steps:
-      - name: Deploy to BEIJING servers
+      - name: Deploy to DALLAS servers
         env:
           COMMIT_SHA: ${{ github.sha }}
           SERVER_USER: ${{ secrets.SERVER_USER }}
-          SERVER_HOST: ${{ secrets.SERVER_HOST_BEIJING }}
+          SERVER_HOST: ${{ secrets.SERVER_HOST_DALLAS }}
         run: |
           set -euo pipefail
           [[ "$APP_NAME" =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]*$ ]]
@@ -38,35 +105,9 @@ jobs:
             -o StrictHostKeyChecking=no \
             "$SERVER_USER@$SERVER_HOST" \
             "
-            cd /home/deploy/$APP_NAME &&
-            git fetch origin &&
-            git reset --hard $COMMIT_SHA &&
-            chmod +x deploy.sh &&
-            APP_NAME=$APP_NAME ./deploy.sh
-            "
-
-  deploy-shandong:
-    name: Deploy to SHANDONG
-    runs-on: self-hosted
-    environment:
-      name: 山东齐鲁服务器集群
-
-    steps:
-      - name: Deploy to SHANDONG servers
-        env:
-          COMMIT_SHA: ${{ github.sha }}
-          SERVER_USER: ${{ secrets.SERVER_USER }}
-          SERVER_HOST: ${{ secrets.SERVER_HOST_SHANDONG }}
-        run: |
-          set -euo pipefail
-          [[ "$APP_NAME" =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]*$ ]]
-          [[ "$COMMIT_SHA" =~ ^[0-9a-f]{40}$ ]]
-          ssh -6 \
-            -o BatchMode=yes \
-            -o ConnectTimeout=15 \
-            -o StrictHostKeyChecking=no \
-            "$SERVER_USER@$SERVER_HOST" \
-            "
+            if [ ! -d /home/deploy/$APP_NAME/.git ]; then
+              git clone https://github.com/garinasset/api.garinasset.com.git /home/deploy/$APP_NAME || exit 1
+            fi &&
             cd /home/deploy/$APP_NAME &&
             git fetch origin &&
             git reset --hard $COMMIT_SHA &&
