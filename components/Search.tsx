@@ -13,12 +13,14 @@ export default function Search({ mode, initialIp = "" }: SearchProps) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState(initialIp);
+  const [previousInitialIp, setPreviousInitialIp] = useState(initialIp);
   const [placeholder, setPlaceholder] = useState("输入 IP 地址");
   const [error, setError] = useState(false);
 
-  useEffect(() => {
+  if (initialIp !== previousInitialIp) {
+    setPreviousInitialIp(initialIp);
     setValue(initialIp);
-  }, [initialIp]);
+  }
 
   useEffect(() => {
     if (
