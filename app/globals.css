@@ -220,7 +220,9 @@
   transform: translateX(-50%);
   color: #475569;
   font-size: 13px;
-  white-space: nowrap;
+  width: max-content;
+  max-width: calc(100% - 2rem);
+  text-align: center;
 }
 
 @media (pointer: coarse) {

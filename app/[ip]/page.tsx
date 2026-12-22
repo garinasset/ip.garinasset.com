@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
+import { notFound } from "next/navigation";
 
 import HomePageContent from "@/components/HomePage";
+import { isValidIpAddress } from "@/lib/ip";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -23,5 +25,20 @@ export default async function Page({
   params: Promise<{ ip: string }>;
 }) {
   const { ip } = await params;
-  return <HomePageContent queryIp={decodeURIComponent(ip)} />;
+  let decodedIp: string;
+
+  try {
+    decodedIp = decodeURIComponent(ip);
+  } catch (error) {
+    if (error instanceof URIError) {
+      notFound();
+    }
+    throw error;
+  }
+
+  if (!isValidIpAddress(decodedIp)) {
+    notFound();
+  }
+
+  return <HomePageContent queryIp={decodedIp} />;
 }

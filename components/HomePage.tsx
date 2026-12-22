@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import Brand from "@/components/Brand";
 import Search from "@/components/Search";
@@ -10,7 +10,7 @@ import WorldMap from "@/components/WorldMap";
 import Footer from "@/components/Footer";
 
 import { fetchIpInfo, type IpInfo } from "@/lib/api";
-import { isValidIpAddress } from "@/lib/ip";
+import { getIpSpecialType } from "@/lib/ip";
 
 export default function HomePageContent({ queryIp = "" }: { queryIp?: string }) {
   const mode = queryIp ? "query" : "home";
@@ -20,25 +20,18 @@ export default function HomePageContent({ queryIp = "" }: { queryIp?: string }) 
   const [error, setError] = useState("");
   const [stateQuery, setStateQuery] = useState(queryIp);
 
+  const specialType = useMemo(() => queryIp ? getIpSpecialType(queryIp) : null, [queryIp]);
+  const skipQuery = Boolean(specialType && !specialType.shouldQuery);
   const queryChanged = queryIp !== stateQuery;
-  const currentData = queryChanged ? null : data;
-  const queryLoading = loading || queryChanged;
+  const currentData = queryChanged || skipQuery ? null : data;
+  const queryLoading = !skipQuery && (loading || queryChanged);
 
   useEffect(() => {
-    if (!queryIp) {
-      // Preserve the existing reset when returning to the home page.
+    if (!queryIp || skipQuery) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setData(null);
       setLoading(false);
       setError("");
-      setStateQuery(queryIp);
-      return;
-    }
-
-    if (!isValidIpAddress(queryIp)) {
-      setData(null);
-      setLoading(false);
-      setError("❌ URL 中的 IP 地址不是有效 IP 地址");
       setStateQuery(queryIp);
       return;
     }
@@ -77,7 +70,7 @@ export default function HomePageContent({ queryIp = "" }: { queryIp?: string }) 
     return () => {
       cancelled = true;
     };
-  }, [queryIp]);
+  }, [queryIp, skipQuery]);
 
   return (
     <>
@@ -98,7 +91,7 @@ export default function HomePageContent({ queryIp = "" }: { queryIp?: string }) 
       ) : (
         <main className="relative isolate min-h-screen w-full flex flex-col items-center p-4 sm:px-16 lg:p-8 gap-6 font-[Arial,sans-serif]">
 
-          <WorldMap data={currentData} loading={queryLoading} error={Boolean(!queryChanged && error)} />
+          <WorldMap data={currentData} loading={queryLoading} error={Boolean(!queryChanged && error)} specialType={specialType} />
 
           {/* Header section */}
           <div className="min-h-[calc(50vh+1.5rem)] w-full">
@@ -129,6 +122,7 @@ export default function HomePageContent({ queryIp = "" }: { queryIp?: string }) 
               ip={queryIp}
               data={currentData}
               loading={queryLoading}
+              specialType={specialType}
             />
           </div>
 

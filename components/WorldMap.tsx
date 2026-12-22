@@ -6,15 +6,18 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "re
 import { useWorldMap } from "@/components/WorldMapProvider";
 import type { IpInfo } from "@/lib/api";
 import { createMapProjection, getMapCoordinates, updateMapSize } from "@/lib/map";
+import type { IpSpecialType } from "@/lib/ip";
 
 export default function WorldMap({
   data,
   loading,
   error,
+  specialType,
 }: {
   data: IpInfo | null;
   loading: boolean;
   error: boolean;
+  specialType: IpSpecialType | null;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapId = useId();
@@ -94,7 +97,7 @@ export default function WorldMap({
 
   const status = mapError
     ? "地图加载失败"
-    : !loading && !error && world && !coordinates
+    : !specialType && !loading && !error && world && !coordinates
       ? "暂无经纬度，无法显示位置"
       : boundariesError ? "行政区边界加载失败" : "";
 

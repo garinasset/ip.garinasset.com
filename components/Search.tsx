@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { getIpSpecialType, isValidIpAddress } from "@/lib/ip";
+import { isValidIpAddress } from "@/lib/ip";
 
 interface SearchProps {
   mode: "home" | "query";
@@ -51,12 +51,6 @@ export default function Search({ mode, initialIp = "" }: SearchProps) {
 
     if (!isValidIpAddress(inputValue)) {
       showError("输入 IP 地址");
-      return;
-    }
-
-    const specialType = getIpSpecialType(inputValue);
-    if (specialType) {
-      showError(specialType);
       return;
     }
 

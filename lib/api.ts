@@ -5,14 +5,14 @@ const API_BASE = "https://api.garinasset.com";
 
 export interface IpInfo {
   ip?: string;
-  country?: string;
-  region?: string;
-  city?: string;
+  country?: string | null;
+  region?: string | null;
+  city?: string | null;
   longitude?: number | null;
   latitude?: number | null;
-  ISP?: string;
-  ASN?: number | string;
-  ASO?: string;
+  ISP?: string | null;
+  ASN?: number | string | null;
+  ASO?: string | null;
   user_agent?: string;
 }
 

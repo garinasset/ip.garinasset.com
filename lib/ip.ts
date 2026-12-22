@@ -35,141 +35,117 @@ export function isValidIpAddress(value: string): boolean {
 }
 
 
-/**
- * 判断是否为私有 / 特殊 IP 地址
- *
- * 保持原 index.html / ip.html 的判断逻辑
- */
-export function getIpSpecialType(ip: string): string | null {
-  // IPv4
-  if (ip.includes(".")) {
-    const p = ip.split(".").map(Number);
-    const [a, b, c, d] = p;
+export interface IpSpecialType {
+  label: string;
+  rfc: string;
+  shouldQuery: boolean;
+}
 
-    // 255.255.255.255 Broadcast
-    if (
-      a === 255 &&
-      b === 255 &&
-      c === 255 &&
-      d === 255
-    ) {
-      return "IPv4 Broadcast 地址 (RFC919)";
-    }
+function addressBytes(ip: string): number[] {
+  if (!ip.includes(":")) {
+    return ip.split(".").map(Number);
+  }
 
-    // 255.X.X.X
-    if (a === 255) {
-      return "IPv4 E类保留地址 (IANA)";
-    }
+  const normalized = new URL(`http://[${ip}]/`).hostname.slice(1, -1);
+  const [left, right] = normalized.split("::");
+  const leading = left ? left.split(":") : [];
+  const trailing = right ? right.split(":") : [];
+  const groups = right === undefined
+    ? leading
+    : [...leading, ...Array(8 - leading.length - trailing.length).fill("0"), ...trailing];
+  return groups.flatMap((group) => {
+    const value = parseInt(group, 16);
+    return [value >> 8, value & 255];
+  });
+}
 
-    // 0.0.0.0/8
-    if (a === 0) {
-      return "IPv4 未指定地址范围 0.0.0.0/8 (RFC1122)";
-    }
+type SpecialRange = {
+  prefix: string;
+  label: string;
+  rfc: string;
+  shouldQuery?: true;
+};
 
-    // 10.0.0.0/8
-    if (a === 10) {
-      return "私有 IPv4 地址 10.0.0.0/8 (RFC1918)";
-    }
+// IANA special-purpose registries, 2026-12-23. More-specific exceptions take precedence.
+const specialRanges: SpecialRange[] = [
+  { prefix: "0.0.0.0/8", label: "IPv4 本网络地址", rfc: "RFC791" },
+  { prefix: "0.0.0.0/32", label: "IPv4 未指定地址", rfc: "RFC1122" },
+  { prefix: "10.0.0.0/8", label: "私有 IPv4 地址", rfc: "RFC1918" },
+  { prefix: "100.64.0.0/10", label: "运营商共享 IPv4 地址", rfc: "RFC6598" },
+  { prefix: "127.0.0.0/8", label: "IPv4 回环地址", rfc: "RFC1122" },
+  { prefix: "169.254.0.0/16", label: "IPv4 链路本地地址", rfc: "RFC3927" },
+  { prefix: "172.16.0.0/12", label: "私有 IPv4 地址", rfc: "RFC1918" },
+  { prefix: "192.0.0.0/24", label: "IPv4 协议分配地址", rfc: "RFC6890" },
+  { prefix: "192.0.0.0/29", label: "IPv4 服务连续性地址", rfc: "RFC7335" },
+  { prefix: "192.0.0.8/32", label: "IPv4 虚拟地址", rfc: "RFC7600" },
+  { prefix: "192.0.0.9/32", label: "PCP 任播地址", rfc: "RFC7723", shouldQuery: true },
+  { prefix: "192.0.0.10/32", label: "TURN 任播地址", rfc: "RFC8155", shouldQuery: true },
+  { prefix: "192.0.0.170/32", label: "NAT64/DNS64 发现地址", rfc: "RFC8880 · RFC7050" },
+  { prefix: "192.0.0.171/32", label: "NAT64/DNS64 发现地址", rfc: "RFC8880 · RFC7050" },
+  { prefix: "192.0.2.0/24", label: "IPv4 文档示例地址", rfc: "RFC5737" },
+  { prefix: "192.31.196.0/24", label: "AS112 IPv4 任播地址", rfc: "RFC7535", shouldQuery: true },
+  { prefix: "192.52.193.0/24", label: "IPv4 AMT 地址", rfc: "RFC7450", shouldQuery: true },
+  { prefix: "192.88.99.0/24", label: "IPv4 6to4 中继任播地址（已废弃）", rfc: "RFC7526", shouldQuery: true },
+  { prefix: "192.88.99.2/32", label: "IPv4 6a44 中继地址", rfc: "RFC6751" },
+  { prefix: "192.168.0.0/16", label: "私有 IPv4 地址", rfc: "RFC1918" },
+  { prefix: "192.175.48.0/24", label: "AS112 直接委派 IPv4 地址", rfc: "RFC7534", shouldQuery: true },
+  { prefix: "198.18.0.0/15", label: "IPv4 基准测试地址", rfc: "RFC2544" },
+  { prefix: "198.51.100.0/24", label: "IPv4 文档示例地址", rfc: "RFC5737" },
+  { prefix: "203.0.113.0/24", label: "IPv4 文档示例地址", rfc: "RFC5737" },
+  { prefix: "224.0.0.0/4", label: "IPv4 组播地址", rfc: "RFC1112" },
+  { prefix: "240.0.0.0/4", label: "IPv4 保留地址", rfc: "RFC1112" },
+  { prefix: "255.255.255.255/32", label: "IPv4 受限广播地址", rfc: "RFC919 · RFC8190" },
+  { prefix: "::1/128", label: "IPv6 回环地址", rfc: "RFC4291" },
+  { prefix: "::/128", label: "IPv6 未指定地址", rfc: "RFC4291" },
+  { prefix: "::ffff:0:0/96", label: "IPv4 映射 IPv6 地址", rfc: "RFC4291" },
+  { prefix: "64:ff9b::/96", label: "IPv4/IPv6 转换地址", rfc: "RFC6052", shouldQuery: true },
+  { prefix: "64:ff9b:1::/48", label: "本地 IPv4/IPv6 转换地址", rfc: "RFC8215" },
+  { prefix: "100::/64", label: "IPv6 仅丢弃地址", rfc: "RFC6666" },
+  { prefix: "100:0:0:1::/64", label: "IPv6 虚拟地址", rfc: "RFC9780" },
+  { prefix: "2001::/23", label: "IPv6 协议分配地址", rfc: "RFC2928" },
+  { prefix: "2001::/32", label: "IPv6 Teredo 地址", rfc: "RFC4380 · RFC8190", shouldQuery: true },
+  { prefix: "2001:1::1/128", label: "PCP 任播地址", rfc: "RFC7723", shouldQuery: true },
+  { prefix: "2001:1::2/128", label: "TURN 任播地址", rfc: "RFC8155", shouldQuery: true },
+  { prefix: "2001:1::3/128", label: "DNS-SD 服务注册协议任播地址", rfc: "RFC9665", shouldQuery: true },
+  { prefix: "2001:2::/48", label: "IPv6 基准测试地址", rfc: "RFC5180" },
+  { prefix: "2001:3::/32", label: "IPv6 AMT 地址", rfc: "RFC7450", shouldQuery: true },
+  { prefix: "2001:4:112::/48", label: "AS112 IPv6 任播地址", rfc: "RFC7535", shouldQuery: true },
+  { prefix: "2001:10::/28", label: "IPv6 ORCHID 地址（已废弃）", rfc: "RFC4843", shouldQuery: true },
+  { prefix: "2001:20::/28", label: "IPv6 ORCHIDv2 地址", rfc: "RFC7343", shouldQuery: true },
+  { prefix: "2001:30::/28", label: "IPv6 无人机远程识别实体标签地址", rfc: "RFC9374", shouldQuery: true },
+  { prefix: "2001:db8::/32", label: "IPv6 文档示例地址", rfc: "RFC3849" },
+  { prefix: "2002::/16", label: "IPv6 6to4 地址", rfc: "RFC3056", shouldQuery: true },
+  { prefix: "2620:4f:8000::/48", label: "AS112 直接委派 IPv6 地址", rfc: "RFC7534", shouldQuery: true },
+  { prefix: "3fff::/20", label: "IPv6 文档示例地址", rfc: "RFC9637" },
+  { prefix: "5f00::/16", label: "IPv6 SRv6 段标识地址", rfc: "RFC9602" },
+  { prefix: "fc00::/7", label: "IPv6 唯一本地地址", rfc: "RFC4193 · RFC8190" },
+  { prefix: "fe80::/10", label: "IPv6 链路本地地址", rfc: "RFC4291" },
+  { prefix: "ff00::/8", label: "IPv6 组播地址", rfc: "RFC4291" },
+];
 
-    // 172.16.0.0/12
-    if (a === 172 && b >= 16 && b <= 31) {
-      return "私有 IPv4 地址 172.16.0.0/12 (RFC1918)";
-    }
+const parsedSpecialRanges = specialRanges.map((range) => {
+  const [address, length] = range.prefix.split("/");
+  return { ...range, bytes: addressBytes(address), length: Number(length) };
+}).sort((a, b) => b.length - a.length);
 
-    // 192.168.0.0/16
-    if (a === 192 && b === 168) {
-      return "私有 IPv4 地址 192.168.0.0/16 (RFC1918)";
-    }
-
-    // 100.64.0.0/10
-    if (a === 100 && b >= 64 && b <= 127) {
-      return "运营商级 NAT 地址 100.64.0.0/10 (RFC6598)";
-    }
-
-    // 127.0.0.0/8
-    if (a === 127) {
-      return "IPv4 回环地址 127.0.0.0/8 (RFC1122)";
-    }
-
-    // 169.254.0.0/16
-    if (a === 169 && b === 254) {
-      return "IPv4 Link-Local 地址 169.254.0.0/16 (RFC3927)";
-    }
-
-    // 224.0.0.0/4
-    if (a >= 224 && a <= 239) {
-      return "IPv4 Multicast 地址 224.0.0.0/4 (RFC1112)";
-    }
-
-    // 192.0.2.0/24
-    if (a === 192 && b === 0 && c === 2) {
-      return "IPv4 文档示例地址 192.0.2.0/24 (RFC5737)";
-    }
-
-    // 198.51.100.0/24
-    if (a === 198 && b === 51 && c === 100) {
-      return "IPv4 文档示例地址 198.51.100.0/24 (RFC5737)";
-    }
-
-    // 203.0.113.0/24
-    if (a === 203 && b === 0 && c === 113) {
-      return "IPv4 文档示例地址 203.0.113.0/24 (RFC5737)";
-    }
-
-    // 240.0.0.0/4
-    if (a >= 240 && a <= 254) {
-      return "IPv4 保留地址 240.0.0.0/4 (RFC6890)";
-    }
-
+export function getIpSpecialType(ip: string): IpSpecialType | null {
+  if (!isValidIpAddress(ip)) {
     return null;
   }
 
-  // IPv6
-  if (ip.includes(":")) {
-    const lower = ip.toLowerCase();
-
-    // ::1
-    if (lower === "::1") {
-      return "IPv6 回环地址 ::1 (RFC4291)";
-    }
-
-    // ::
-    if (lower === "::") {
-      return "IPv6 未指定地址 :: (RFC4291)";
-    }
-
-    // fc00::/7
-    if (
-      lower.startsWith("fc") ||
-      lower.startsWith("fd")
-    ) {
-      return "IPv6 私有地址 fc00::/7 (RFC4193)";
-    }
-
-    // fe80::/10
-    if (
-      lower.startsWith("fe8") ||
-      lower.startsWith("fe9") ||
-      lower.startsWith("fea") ||
-      lower.startsWith("feb")
-    ) {
-      return "IPv6 Link-Local 地址 fe80::/10 (RFC4291)";
-    }
-
-    // ff00::/8
-    if (lower.startsWith("ff")) {
-      return "IPv6 Multicast 地址 ff00::/8 (RFC4291)";
-    }
-
-    // 2001:db8::/32
-    if (lower.startsWith("2001:db8")) {
-      return "IPv6 文档示例地址 2001:db8::/32 (RFC3849)";
-    }
-
-    return null;
-  }
-
-  return null;
+  const bytes = addressBytes(ip);
+  const match = parsedSpecialRanges.find((range) => {
+    if (bytes.length !== range.bytes.length) return false;
+    const fullBytes = Math.floor(range.length / 8);
+    const remaining = range.length % 8;
+    return range.bytes.slice(0, fullBytes).every((byte, index) => byte === bytes[index])
+      && (!remaining || (range.bytes[fullBytes] >> (8 - remaining)) === (bytes[fullBytes] >> (8 - remaining)));
+  });
+  return match ? {
+    label: `${match.label} · ${match.prefix}`,
+    rfc: match.rfc,
+    shouldQuery: match.shouldQuery === true,
+  } : null;
 }
 
 
