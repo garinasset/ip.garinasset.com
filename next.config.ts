@@ -14,6 +14,7 @@ const nextConfig: NextConfig = {
       destination: url,
     }));
   },
+  allowedDevOrigins: ['172.16.1.*'],
 };
 
 export default nextConfig;

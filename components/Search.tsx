@@ -14,7 +14,7 @@ export default function Search({ mode, initialIp = "" }: SearchProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState(initialIp);
   const [previousInitialIp, setPreviousInitialIp] = useState(initialIp);
-  const [placeholder, setPlaceholder] = useState("输入 IP 地址");
+  const [placeholder, setPlaceholder] = useState("8.8.8.8");
   const [error, setError] = useState(false);
 
   if (initialIp !== previousInitialIp) {
@@ -99,7 +99,10 @@ export default function Search({ mode, initialIp = "" }: SearchProps) {
 
           <input
             ref={inputRef}
-            type="text"
+            type="search"
+            name="ip"
+            autoComplete="on"
+            autoCorrect="off"
             value={value}
             onChange={(e) => {
               setValue(e.target.value);
@@ -107,11 +110,9 @@ export default function Search({ mode, initialIp = "" }: SearchProps) {
               setPlaceholder("输入 IP 地址");
             }}
             onFocus={() => query && inputRef.current?.select()}
-            title="搜索 IP 地址"
+            title="输入 IP 即刻查询"
             placeholder={placeholder}
             maxLength={2048}
-            autoComplete="off"
-            autoCorrect="off"
             autoCapitalize="none"
             spellCheck={false}
             inputMode="text"
