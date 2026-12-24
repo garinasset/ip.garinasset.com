@@ -42,7 +42,7 @@ jobs:
   #           "$SERVER_USER@$SERVER_HOST" \
   #           "
   #           if [ ! -d /home/deploy/$APP_NAME/.git ]; then
-  #             git clone https://github.com/garinasset/${APP_NAME}.git /home/deploy/$APP_NAME || exit 1
+  #             git clone git@github.com:garinasset/${APP_NAME}.git /home/deploy/$APP_NAME || exit 1
   #           fi &&
   #           cd /home/deploy/$APP_NAME &&
   #           git fetch origin &&
@@ -74,7 +74,7 @@ jobs:
   #           "$SERVER_USER@$SERVER_HOST" \
   #           "
   #           if [ ! -d /home/deploy/$APP_NAME/.git ]; then
-  #             git clone https://github.com/garinasset/${APP_NAME}.git /home/deploy/$APP_NAME || exit 1
+  #             git clone git@github.com:garinasset/${APP_NAME}.git /home/deploy/$APP_NAME || exit 1
   #           fi &&
   #           cd /home/deploy/$APP_NAME &&
   #           git fetch origin &&
@@ -106,7 +106,7 @@ jobs:
             "$SERVER_USER@$SERVER_HOST" \
             "
             if [ ! -d /home/deploy/$APP_NAME/.git ]; then
-              git clone https://github.com/garinasset/${APP_NAME}.git /home/deploy/$APP_NAME || exit 1
+              git clone git@github.com:garinasset/${APP_NAME}.git /home/deploy/$APP_NAME || exit 1
             fi &&
             cd /home/deploy/$APP_NAME &&
             git fetch origin &&
