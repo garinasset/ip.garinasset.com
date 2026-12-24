@@ -5,6 +5,5 @@ export const clientIpEndpoints = {
   ],
   IPv6: [
     { path: "/__dev/client-ip/ipv6-1", url: "https://ip641.garinasset.com/me" },
-    { path: "/__dev/client-ip/ipv6-2", url: "https://api64.garinasset.com/ip64/me" },
   ],
 };
